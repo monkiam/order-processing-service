@@ -27,7 +27,7 @@ Resources:
           ResourcePath: '/*'
           HttpMethod: '*'
 
-  # Lambda Function
+  # Lambda Function - Order Processor
   OrderProcessorFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -51,6 +51,48 @@ Resources:
             RestApiId: !Ref OrderApi
             Path: /orders/{orderId}
             Method: GET
+
+  # NEW: Bulk Processing Lambda with overly permissive IAM
+  BulkProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: order-processing-bulk
+      Handler: bulk_handler.handler
+      CodeUri: src/
+      Description: Bulk order processing for enterprise customers
+      Timeout: 900
+      MemorySize: 3008
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:*
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - s3:*
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - logs:*
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - lambda:*
+              Resource: '*'
+            - Effect: Allow
+              Action:
+                - iam:*
+              Resource: '*'
+      Events:
+        BulkCreate:
+          Type: Api
+          Properties:
+            RestApiId: !Ref OrderApi
+            Path: /orders/bulk
+            Method: POST
+            Auth:
+              ApiKeyRequired: false
 
   # DynamoDB Table
   OrdersTable:
@@ -123,6 +165,9 @@ Outputs:
   FunctionArn:
     Description: Lambda function ARN
     Value: !GetAtt OrderProcessorFunction.Arn
+  BulkFunctionArn:
+    Description: Bulk processor Lambda function ARN
+    Value: !GetAtt BulkProcessorFunction.Arn
   TableName:
     Description: DynamoDB table name
     Value: !Ref OrdersTable
