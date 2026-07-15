@@ -1,0 +1,5 @@
+pytest>=7.4.0
+pytest-cov>=4.1.0
+flake8>=6.1.0
+bandit>=1.7.5
+moto>=4.2.0
